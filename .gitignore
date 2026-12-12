@@ -1,0 +1,13 @@
+# Real secrets -- NEVER commit. Keep your own copy locally only.
+zcode-config/credentials.local.json
+**/auth-token
+*.local.json
+
+# Bridge runtime state (regenerated on first run)
+.local/
+codex-home/
+workspace/
+logs/
+
+# Node noise
+node_modules/
