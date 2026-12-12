@@ -1,5 +1,7 @@
 # ZCode 接入 ChatGPT (Codex)（Windows 版）
 
+[English](#english)
+
 把 ZCode 桌面端（Windows）通过本地桥接接入本机 `codex app-server`，走你自己的 ChatGPT / Codex 登录态：
 
 ```
@@ -88,3 +90,98 @@ Windows 关键点：Node 22 的 `spawn` 无法直接执行 npm 的 `.cmd` 垫片
 
 - `auth-token` / `credentials.local.json` 含真实密钥，已被 `.gitignore` 排除，**不要提交到 git、不要外传**；登录态文件（`~\.codex\auth.json`）更不可入库。
 - 桥接只绑定 `127.0.0.1`，不要把端口映射到公网。
+
+---
+
+## English
+
+# Connect ZCode to ChatGPT (Codex) (Windows)
+
+Connect the ZCode desktop app (Windows) to your local `codex app-server` through a local bridge, using your own ChatGPT / Codex sign-in:
+
+```
+ZCode ──► 127.0.0.1:9099 (zcode-chatgpt-bridge, Node) ──► codex app-server (local sign-in)
+```
+
+> The Command Code proxy is a **separate project**: this repository only handles the ChatGPT/Codex channel (port 9099); the Command Code channel lives in `zcode-commandcode-windows-bridge`. This repository contains code and redacted templates only, **no real API keys or sign-in state**.
+
+## How the bridge works
+
+The bridge is a zero-dependency local HTTP service (native TypeScript, run directly with `--experimental-strip-types`). It translates ZCode's OpenAI Responses requests into RPC calls to the local `codex app-server`. Your sign-in is copied from `%USERPROFILE%\.codex\auth.json` into an isolated home directory; your machine's default Codex configuration is never modified.
+
+| ZCode provider | providerId | Interface protocol | Base URL | Models (examples; your account catalog wins) |
+|---|---|---|---|---|
+| ChatGPT | `chatgpt-bridge` | `openai-responses` | `http://127.0.0.1:9099/v1` | `gpt-6-luna`, `gpt-6.2-sol`, `gpt-5.6-luna` |
+
+## Repository layout
+
+```
+zcode-chatgpt-bridge/src/
+  main.ts            entry point (serve / status / login commands)
+  server.ts          HTTP service (127.0.0.1:9099) + bridge token
+  gateway.ts         Responses API gateway (sessions / tool calls / compaction)
+  codex.ts           codex app-server RPC client
+  runtime.ts         isolated runtime (codex-home / workspace / auth copy)
+  zcode.ts / log.ts  ZCode config sync / logging
+scripts/
+  start-chatgpt-bridge.cmd  start the bridge (auto-detects the native codex.exe; logs to logs\)
+  bridge-launch.vbs         launch the bridge hidden (no window; used by the watchdog)
+  watchdog.ps1              patrols port 9099 every 5s and revives it if down (mutex singleton)
+  watchdog-launch.vbs       launch the watchdog hidden
+zcode-config/providers.redacted.json  redacted provider + model-rules template (apiKey replaced)
+```
+
+Bridge runtime state lives outside the repo, in `%USERPROFILE%\.local\share\zcode-chatgpt-bridge\` (`codex-home\`, `workspace\`, `auth-token`).
+
+## Prerequisites
+
+1. Install Codex on Windows and sign in (`codex` runs normally; sign-in state is in `%USERPROFILE%\.codex\auth.json`)
+2. Node.js 22+ (native TypeScript; requires `--experimental-strip-types`, supported by default in Node 22+)
+3. ZCode desktop app (Windows edition)
+
+> **Codex CLI must be ≥ 0.118** (latest recommended: `npm i -g @openai/codex@latest`). Older versions cannot decode the current server-side model catalog, which makes every model fail with `model_not_in_accessible_catalog`. Since 0.118, `codex app-server` no longer accepts the `--stdio` flag (stdio is the default transport); `src/codex.ts` in this repository already accounts for that — do not add `--stdio` back.
+
+## 1. Start the bridge
+
+Manually:
+
+```
+scripts\start-chatgpt-bridge.cmd
+```
+
+Equivalent to:
+
+```
+set BRIDGE_CWD=%USERPROFILE%\.local\share\zcode-chatgpt-bridge\workspace
+node --experimental-strip-types zcode-chatgpt-bridge\src\main.ts serve
+```
+
+Windows gotcha: Node 22's `spawn` cannot execute npm's `.cmd` shims, so the bridge needs the native `codex.exe` path via the `CODEX_BIN` environment variable. The startup script auto-detects it under `%APPDATA%\npm\node_modules\@openai\codex\`; if your install differs, set `CODEX_BIN` yourself before starting. The bridge token is generated/read at `%USERPROFILE%\.local\share\zcode-chatgpt-bridge\auth-token`.
+
+Recommended for always-on use (autostart at logon + auto-revival): put a shortcut in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\` pointing at `scripts\watchdog-launch.vbs`. The watchdog launches the bridge hidden via explorer delegation — no window that can be accidentally closed.
+
+## 2. Configure the provider in ZCode
+
+| Field | Value |
+|---|---|
+| Name | `ChatGPT` |
+| Type | API Key |
+| Interface | `openai-responses` |
+| Base URL | `http://127.0.0.1:9099/v1` |
+| API Key | the value of `%USERPROFILE%\.local\share\zcode-chatgpt-bridge\auth-token` (update it here whenever the bridge regenerates the token) |
+
+Copy the models and parameters from `zcode-config/providers.redacted.json`. **Available models depend on your Codex account**: query `GET http://127.0.0.1:9099/v1/models` first to see what your account can actually use, then configure those in ZCode.
+
+## 3. Verify
+
+Send a short message to test a model. Note: for SSE streaming responses, HTTP 200 does not mean success (errors travel inside the stream) — judge by real text in the response and `status: completed`. Logs: `logs\chatgpt-bridge.log`; watchdog log: `logs\watchdog.log`.
+
+## 4. Windows notes (verified against the bridge source)
+
+- `main.ts` auto-install/always-on logic only supports macOS (`launchctl`) and Linux (`systemd`); there is no Windows service branch. On Windows, use the `serve` script or the watchdog above; do not expect it to register itself as a service.
+- The login flow opens pages with `xdg-open` (aimed at Linux); on Windows, copy the `authUrl` printed in the terminal and paste it into your browser.
+
+## Security notes
+
+- `auth-token` / `credentials.local.json` contain real secrets and are excluded via `.gitignore` — **never commit or share them**; never commit sign-in state (`~\.codex\auth.json`) either.
+- The bridge binds to `127.0.0.1` only — do not expose the port publicly.
