@@ -1,0 +1,135 @@
+{
+  "_note": "脱敏模板（仅 ChatGPT/Codex 部分）：apiKey 已替换为 PASTE_YOUR_KEY_HERE。实际填写桥接的 auth-token 文件值（见 README）。规则结构与实际配置一致。",
+  "chatgpt-bridge": {
+    "providerId": "chatgpt-bridge",
+    "providerName": "ChatGPT",
+    "enabled": true,
+    "config": {
+      "group": "standard-personal",
+      "access": {
+        "type": "api-key",
+        "apiKey": "PASTE_YOUR_KEY_HERE(len=64)"
+      },
+      "api": {
+        "type": "openai-responses",
+        "baseUrl": "http://127.0.0.1:9099/v1"
+      },
+      "personalModelIds": [
+        "gpt-6-luna",
+        "gpt-6.2-sol",
+        "gpt-5.6-luna"
+      ],
+      "modelOrder": [
+        "gpt-6-luna",
+        "gpt-6.2-sol",
+        "gpt-5.6-luna"
+      ],
+      "visibility": "visible"
+    }
+  },
+  "manualProviderModelRules": [
+    {
+      "modelId": "gpt-6-luna",
+      "config": {
+        "enabled": true,
+        "properties": {
+          "contextWindow": 1050000,
+          "supportsJsonSchemaOutput": true,
+          "supportsNativeWebSearch": false,
+          "supportsMidConversationSystem": false,
+          "inputFormat": {
+            "supportsImage": true,
+            "supportsVideo": false,
+            "supportsPdf": true
+          }
+        },
+        "optionSpecs": {
+          "reasoningLevel": {
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "map": "{}"
+          },
+          "maxOutputTokens": {
+            "max": 128000
+          }
+        }
+      },
+      "providerId": "chatgpt-bridge"
+    },
+    {
+      "modelId": "gpt-6.2-sol",
+      "config": {
+        "enabled": true,
+        "properties": {
+          "contextWindow": 1050000,
+          "supportsJsonSchemaOutput": true,
+          "supportsNativeWebSearch": false,
+          "supportsMidConversationSystem": false,
+          "inputFormat": {
+            "supportsImage": true,
+            "supportsVideo": false,
+            "supportsPdf": true
+          }
+        },
+        "optionSpecs": {
+          "reasoningLevel": {
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+              "ultra"
+            ],
+            "map": "{}"
+          },
+          "maxOutputTokens": {
+            "max": 128000
+          }
+        }
+      },
+      "providerId": "chatgpt-bridge"
+    },
+    {
+      "modelId": "gpt-5.6-luna",
+      "config": {
+        "enabled": true,
+        "properties": {
+          "contextWindow": 1050000,
+          "supportsJsonSchemaOutput": true,
+          "supportsNativeWebSearch": false,
+          "supportsMidConversationSystem": false,
+          "inputFormat": {
+            "supportsImage": true,
+            "supportsVideo": false,
+            "supportsPdf": true
+          }
+        },
+        "optionSpecs": {
+          "reasoningLevel": {
+            "values": [
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max"
+            ],
+            "map": "{}"
+          },
+          "maxOutputTokens": {
+            "max": 128000
+          }
+        }
+      },
+      "providerId": "chatgpt-bridge"
+    }
+  ],
+  "providerOrder": [
+    "chatgpt-bridge"
+  ]
+}
