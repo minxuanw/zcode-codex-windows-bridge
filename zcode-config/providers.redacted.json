@@ -1,5 +1,5 @@
 {
-  "_note": "脱敏模板（仅 ChatGPT/Codex 部分）：apiKey 已替换为 PASTE_YOUR_KEY_HERE。实际填写桥接的 auth-token 文件值（见 README）。规则结构与实际配置一致。",
+  "_note": "Redacted template (ChatGPT/Codex section only): apiKey replaced with PASTE_YOUR_KEY_HERE. Use the value of the bridge's auth-token file (see README). Rule structure matches the real configuration.",
   "chatgpt-bridge": {
     "providerId": "chatgpt-bridge",
     "providerName": "ChatGPT",
